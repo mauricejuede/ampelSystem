@@ -1,12 +1,4 @@
 <!DOCTYPE html>
-let currentControlPanel = null;
-        let studentToDelete = null;
-        let editingStudent = null;
-        let currentUser = '';
-        let students = [];
-        let changeLog = [];
-        let history = [];
-        let historyIndex = -1;
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -899,6 +891,16 @@ let currentControlPanel = null;
     </div>
 
     <script>
+
+        let currentControlPanel = null;
+        let studentToDelete = null;
+        let editingStudent = null;
+        let currentUser = '';
+        let students = [];
+        let changeLog = [];
+        let history = [];
+        let historyIndex = -1;
+            
         // Global state for multi-user support
         let globalData = {
             students: [],
