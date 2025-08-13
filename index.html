@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+let currentControlPanel = null;
+        let studentToDelete = null;
+        let editingStudent = null;
+        let currentUser = '';
+        let students = [];
+        let changeLog = [];
+        let history = [];
+        let historyIndex = -1;
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ampel-System Klassenzimmer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .login-box h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .login-box input {
+            width: 250px;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .login-box button {
+            width: 250px;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .login-box button:hover {
+            background-color: #45a049;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .main-container {
+            display: none;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-left h1 {
+            color: #333;
+            margin: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-btn {
+            width: 40px;
+            height: 40px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+
+        .nav-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .reset-btn {
+            padding: 10px 20px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+            margin-right: 10px;
+        }
+
+        .reset-btn:hover {
+            background-color: #c82333;
+        }
+
+        .class-list-btn {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .class-list-btn:hover {
+            background-color: #218838;
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+            margin-left: 10px;
+        }
+
+        .logout-btn:hover {
+            background-color: #545b62;
+        }
+
+        .content-wrapper {
+            display: flex;
+            gap: 20px;
+        }
+
+        .left-panel {
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .traffic-light {
+            background-color: #333;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 0 auto;
+            width: 300px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .light-section {
+            position: relative;
+            margin: 15px 0;
+            height: 200px;
+            border-radius: 15px;
+            border: 3px solid #222;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            justify-content: flex-start;
+            padding: 8px;
+            gap: 3px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .red-light { 
+            background-color: #ff4444; 
+        }
+        
+        .orange-light { 
+            background-color: #ffa500; 
+        }
+        
+        .white-light { 
+            background-color: #ffffff; 
+        }
+        
+        .green-light { 
+            background-color: #44ff44; 
+        }
+
+        .student-magnet {
+            min-width: 55px;
+            min-height: 55px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            border: 2px solid #0056b3;
+            margin: 2px;
+            font-size: 9px;
+            text-align: center;
+            line-height: 1.1;
+            padding: 3px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .student-magnet:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .control-panel {
+            position: fixed;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 5px;
+            padding: 8px;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .control-panel span {
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 8px;
+            color: #333;
+        }
+
+        .arrow-btn {
+            width: 25px;
+            height: 25px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin: 0 2px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .arrow-up {
+            background-color: #ffa500;
+            color: white;
+        }
+
+        .arrow-down {
+            background-color: #44ff44;
+            color: white;
+        }
+
+        .arrow-white {
+            background-color: #ffffff;
+            color: #333;
+            border: 1px solid #333;
+        }
+
+        .arrow-red {
+            background-color: #ff4444;
+            color: white;
+        }
+
+        .right-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: fit-content;
+        }
+
+        .top-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .info-panel {
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-height: 150px;
+        }
+
+        .detention-zone { 
+            background-color: #f8d7da;
+            min-height: 200px;
+        }
+
+        .green-zone { 
+            background-color: #d4edda;
+            min-height: 200px;
+        }
+
+        .change-log { 
+            background-color: #fff9c4;
+            height: 200px;
+            overflow-y: auto;
+        }
+
+        .orange-zone { 
+            background-color: #fff3cd; 
+        }
+
+        .white-zone { 
+            background-color: #f8f9fa; 
+        }
+
+        .change-log .panel-header {
+            position: sticky;
+            top: 0;
+            background-color: #fff9c4;
+            z-index: 5;
+            margin-bottom: 5px;
+        }
+
+        #changeLogList {
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+        }
+
+        .student-list {
+            list-style: none;
+        }
+
+        .student-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detention-item, .green-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px;
+            background: white;
+            margin: 5px 0;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .detention-checkbox, .green-checkbox {
+            margin-left: 10px;
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        .log-entry {
+            background: white;
+            margin: 3px 0;
+            padding: 8px;
+            border-radius: 6px;
+            border: 2px solid #007bff;
+            font-size: 11px;
+            line-height: 1.3;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .log-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        .log-user {
+            color: #007bff;
+            font-size: 11px;
+        }
+
+        .log-datetime {
+            color: #666;
+            font-size: 10px;
+        }
+
+        .log-action {
+            color: #333;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .class-list-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .class-list-modal-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 500px;
+            max-height: 70vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-close:hover {
+            color: #000;
+        }
+
+        .student-list-modal {
+            list-style: none;
+            padding: 0;
+        }
+
+        .student-list-modal li {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-name-display {
+            flex-grow: 1;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .student-name-edit {
+            flex-grow: 1;
+            margin-right: 10px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-btn, .delete-btn, .save-btn, .cancel-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+        }
+
+        .edit-btn {
+            color: #007bff;
+        }
+
+        .edit-btn:hover {
+            background-color: #e7f3ff;
+        }
+
+        .delete-btn {
+            color: #dc3545;
+        }
+
+        .delete-btn:hover {
+            background-color: #f8d7da;
+        }
+
+        .save-btn {
+            color: #28a745;
+        }
+
+        .save-btn:hover {
+            background-color: #d4edda;
+        }
+
+        .cancel-btn {
+            color: #6c757d;
+        }
+
+        .cancel-btn:hover {
+            background-color: #f8f9fa;
+        }
+
+        .add-student-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .add-student-link {
+            color: #007bff;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 16px;
+        }
+
+        .add-student-link:hover {
+            color: #0056b3;
+        }
+
+        .add-student-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+
+        .add-student-modal-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 400px;
+            position: relative;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-done {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .reset-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .reset-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .reset-box h3 {
+            margin-bottom: 15px;
+            color: #dc3545;
+        }
+
+        .reset-box p {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .reset-buttons {
+            margin-top: 20px;
+        }
+
+        .reset-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+
+        .confirm-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .confirm-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .confirm-box h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .confirm-buttons {
+            margin-top: 20px;
+        }
+
+        .confirm-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+
+        .btn-yes {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-no {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .notification-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .notification-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .notification-box h3 {
+            margin-bottom: 15px;
+        }
+
+        .notification-box button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .red-notification { 
+            border-left: 5px solid #dc3545; 
+        }
+        
+        .green-notification { 
+            border-left: 5px solid #28a745; 
+        }
+    </style>
+</head>
+<body>
+    <div class="login-modal" id="loginModal">
+        <div class="login-box">
+            <h2>Ampel-System Login</h2>
+            <input type="text" id="username" placeholder="Benutzername" value="">
+            <input type="password" id="password" placeholder="Passwort" value="">
+            <button onclick="login()" id="loginBtn">Anmelden</button>
+            <div class="error-message" id="loginError"></div>
+        </div>
+    </div>
+
+    <div class="main-container" id="mainApp">
+        <div class="app-header">
+            <div class="header-left">
+                <button class="nav-btn" id="undoBtn" onclick="undo()" title="Rückgängig">←</button>
+                <button class="nav-btn" id="redoBtn" onclick="redo()" title="Wiederholen">→</button>
+                <h1>Ampel-System</h1>
+            </div>
+            <div class="header-right">
+                <button class="reset-btn" onclick="showResetConfirmation()">Reset</button>
+                <button class="class-list-btn" onclick="showClassListModal()">Klassenliste</button>
+                <button class="logout-btn" onclick="logout()">Abmelden</button>
+            </div>
+        </div>
+
+        <div class="content-wrapper">
+            <div class="left-panel">
+                <div class="traffic-light">
+                    <div class="light-section red-light" id="redZone"></div>
+                    <div class="light-section orange-light" id="orangeZone"></div>
+                    <div class="light-section white-light" id="whiteZone"></div>
+                    <div class="light-section green-light" id="greenZone"></div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="top-row">
+                    <div class="info-panel detention-zone">
+                        <div class="panel-header">Nachsitzen erforderlich</div>
+                        <div id="detentionList"></div>
+                    </div>
+
+                    <div class="info-panel green-zone">
+                        <div class="panel-header">Grüne Zone - Belohnung</div>
+                        <div id="greenList"></div>
+                    </div>
+
+                    <div class="info-panel change-log">
+                        <div class="panel-header">Änderungsprotokoll</div>
+                        <div id="changeLogList"></div>
+                    </div>
+                </div>
+
+                <div class="info-panel orange-zone">
+                    <div class="panel-header">Orange Zone - Warnung</div>
+                    <ul class="student-list" id="orangeList"></ul>
+                </div>
+
+                <div class="info-panel white-zone">
+                    <div class="panel-header">Weiss Zone - Normal</div>
+                    <ul class="student-list" id="whiteList"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="class-list-modal" id="classListModal" onclick="closeClassListModal(event)">
+        <div class="class-list-modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Klassenliste</h3>
+                <button class="modal-close" onclick="closeClassListModal()">×</button>
+            </div>
+            <ul class="student-list-modal" id="studentListModal"></ul>
+            <div class="add-student-section">
+                <div class="add-student-link" onclick="showAddStudentModal()">+ Schüler hinzufügen</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="add-student-modal" id="addStudentModal">
+        <div class="add-student-modal-box">
+            <div class="modal-header">
+                <h3>Schüler hinzufügen</h3>
+                <button class="modal-close" onclick="closeAddStudentModal()">×</button>
+            </div>
+            <input type="text" class="modal-input" id="newStudentName" placeholder="Name des Schülers eingeben">
+            <div class="modal-buttons">
+                <button class="modal-btn btn-cancel" onclick="closeAddStudentModal()">Abbrechen</button>
+                <button class="modal-btn btn-done" onclick="addStudent()">Fertig</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="reset-modal" id="resetModal">
+        <div class="reset-box">
+            <h3>Reset bestätigen</h3>
+            <p>Möchten Sie wirklich alle Schüler in die weisse Zone zurücksetzen und alle Tage auf 0 setzen?</p>
+            <div class="reset-buttons">
+                <button class="btn-yes" onclick="confirmReset(true)">Ja</button>
+                <button class="btn-no" onclick="confirmReset(false)">Nein</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-box">
+            <h3>Schüler entfernen</h3>
+            <p id="confirmMessage">Möchten Sie diesen Schüler wirklich aus der Klasse entfernen?</p>
+            <div class="confirm-buttons">
+                <button class="btn-yes" onclick="confirmDelete(true)">Ja</button>
+                <button class="btn-no" onclick="confirmDelete(false)">Nein</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification-modal" id="notificationModal">
+        <div class="notification-box" id="notificationBox">
+            <h3 id="notificationTitle"></h3>
+            <p id="notificationMessage"></p>
+            <button onclick="closeNotification()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // Global state for multi-user support
+        let globalData = {
+            students: [],
+            changeLog: [],
+            history: [],
+            historyIndex: -1
+        };
+
+        // Save to localStorage for multi-user sync
+        function saveToStorage() {
+            localStorage.setItem('ampelSystemData', JSON.stringify(globalData));
+        }
+
+        // Load from localStorage
+        function loadFromStorage() {
+            const stored = localStorage.getItem('ampelSystemData');
+            if (stored) {
+                globalData = JSON.parse(stored);
+                students = globalData.students;
+                changeLog = globalData.changeLog;
+                history = globalData.history;
+                historyIndex = globalData.historyIndex;
+            }
+        }
+
+        // Check for updates from other users
+        function checkForUpdates() {
+            const stored = localStorage.getItem('ampelSystemData');
+            if (stored) {
+                const newData = JSON.parse(stored);
+                if (JSON.stringify(newData) !== JSON.stringify(globalData)) {
+                    globalData = newData;
+                    students = globalData.students;
+                    changeLog = globalData.changeLog;
+                    history = globalData.history;
+                    historyIndex = globalData.historyIndex;
+                    renderStudents();
+                    updateInfoPanels();
+                    updateClassListModal();
+                    updateUndoRedoButtons();
+                }
+            }
+        }
+
+        function addLogEntry(action) {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('de-DE');
+            const timeStr = now.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+            
+            const logEntry = {
+                user: currentUser,
+                date: dateStr,
+                time: timeStr,
+                action: action,
+                timestamp: now,
+                historyIndex: historyIndex
+            };
+            
+            changeLog.unshift(logEntry);
+            
+            if (changeLog.length > 50) {
+                changeLog = changeLog.slice(0, 50);
+            }
+            
+            saveToStorage();
+            updateChangeLog();
+        }
+
+        function updateChangeLog() {
+            const visibleLogs = changeLog.filter(entry => entry.historyIndex <= historyIndex);
+            
+            const logList = document.getElementById('changeLogList');
+            logList.innerHTML = visibleLogs.map(entry => {
+                let coloredAction = entry.action;
+                coloredAction = coloredAction.replace(/Orange/g, '<span style="color: #ff8c00; font-weight: bold;">Orange</span>');
+                coloredAction = coloredAction.replace(/Rot/g, '<span style="color: #dc3545; font-weight: bold;">Rot</span>');
+                coloredAction = coloredAction.replace(/Grün/g, '<span style="color: #28a745; font-weight: bold;">Grün</span>');
+                coloredAction = coloredAction.replace(/Weiss/g, '<span style="color: #6c757d; font-weight: bold;">Weiss</span>');
+                
+                return `<div class="log-entry">
+                    <div class="log-line">
+                        <span class="log-user">${entry.user}</span>
+                        <span class="log-datetime">${entry.date} ${entry.time}</span>
+                    </div>
+                    <div class="log-action">${coloredAction}</div>
+                </div>`;
+            }).join('');
+            
+            logList.scrollTop = 0;
+        }
+
+        function saveState() {
+            history = history.slice(0, historyIndex + 1);
+            history.push(JSON.parse(JSON.stringify(students)));
+            historyIndex = history.length - 1;
+            
+            changeLog = changeLog.filter(entry => entry.historyIndex < historyIndex);
+            
+            saveToStorage();
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                students = JSON.parse(JSON.stringify(history[historyIndex]));
+                
+                saveToStorage();
+                
+                renderStudents();
+                updateInfoPanels();
+                if (document.getElementById('classListModal').style.display === 'flex') {
+                    updateClassListModal();
+                }
+                updateUndoRedoButtons();
+            }
+        }
+
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                students = JSON.parse(JSON.stringify(history[historyIndex]));
+                
+                saveToStorage();
+                
+                renderStudents();
+                updateInfoPanels();
+                if (document.getElementById('classListModal').style.display === 'flex') {
+                    updateClassListModal();
+                }
+                updateUndoRedoButtons();
+            }
+        }
+
+        function updateUndoRedoButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+        }
+
+        function logout() {
+            students = [];
+            currentControlPanel = null;
+            studentToDelete = null;
+            history = [];
+            historyIndex = -1;
+            editingStudent = null;
+            currentUser = '';
+            changeLog = [];
+            
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('loginError').textContent = '';
+            
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+            
+            document.getElementById('username').focus();
+        }
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const validUsers = {
+                'st': 'schule123',
+                'fs': 'schule123',
+                'lehrer': 'schule123'
+            };
+            
+            if (validUsers[username] && validUsers[username] === password) {
+                currentUser = username;
+                
+                loadFromStorage();
+                
+                if (!students || students.length === 0) {
+                    initializeStudents(20);
+                }
+                
+                document.getElementById('loginModal').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                
+                renderStudents();
+                updateInfoPanels();
+                updateUndoRedoButtons();
+                
+                setInterval(checkForUpdates, 2000);
+            } else {
+                document.getElementById('loginError').textContent = 'Falsche Anmeldedaten!';
+            }
+        }
+
+        function showResetConfirmation() {
+            document.getElementById('resetModal').style.display = 'flex';
+        }
+
+        function confirmReset(confirmed) {
+            document.getElementById('resetModal').style.display = 'none';
+            
+            if (confirmed) {
+                saveState();
+                students.forEach(student => {
+                    student.zone = 'white';
+                    student.daysInZone = 0;
+                    student.needsDetention = false;
+                    student.needsReward = false;
+                    delete student.orangeDaysLeft;
+                });
+                
+                addLogEntry('Alle Schüler in die weisse Zone zurückgesetzt');
+                renderStudents();
+                updateInfoPanels();
+                updateClassListModal();
+            }
+        }
+
+        function showClassListModal() {
+            updateClassListModal();
+            document.getElementById('classListModal').style.display = 'flex';
+        }
+
+        function closeClassListModal(event) {
+            if (!event || event.target === document.getElementById('classListModal') || event.target.classList.contains('modal-close')) {
+                document.getElementById('classListModal').style.display = 'none';
+                cancelEdit();
+            }
+        }
+
+        function updateClassListModal() {
+            const studentListModal = document.getElementById('studentListModal');
+            if (studentListModal && students) {
+                studentListModal.innerHTML = students.map(s => 
+                    `<li data-student-id="${s.id}">
+                        <span class="student-name-display" id="display-${s.id}">${s.name}</span>
+                        <input type="text" class="student-name-edit" id="edit-${s.id}" value="${s.name}">
+                        <div class="action-buttons">
+                            <span class="edit-mode" id="edit-mode-${s.id}">
+                                <button class="edit-btn" onclick="startEdit(${s.id})" title="Namen bearbeiten">✏️</button>
+                                <button class="delete-btn" onclick="showDeleteConfirmation(${s.id})" title="Schüler entfernen">🗑️</button>
+                            </span>
+                            <span class="save-mode" id="save-mode-${s.id}" style="display: none;">
+                                <button class="save-btn" onclick="saveEdit(${s.id})" title="Speichern">✓</button>
+                                <button class="cancel-btn" onclick="cancelEdit()" title="Abbrechen">✗</button>
+                            </span>
+                        </div>
+                    </li>`
+                ).join('');
+            }
+
+            const modalTitle = document.querySelector('#classListModal h3');
+            if (modalTitle && students) {
+                modalTitle.textContent = `Klassenliste (${students.length})`;
+            }
+        }
+
+        function startEdit(studentId) {
+            cancelEdit();
+            editingStudent = studentId;
+            document.getElementById(`display-${studentId}`).style.display = 'none';
+            document.getElementById(`edit-${studentId}`).style.display = 'block';
+            document.getElementById(`edit-mode-${studentId}`).style.display = 'none';
+            document.getElementById(`save-mode-${studentId}`).style.display = 'block';
+            document.getElementById(`edit-${studentId}`).focus();
+        }
+
+        function saveEdit(studentId) {
+            const newName = document.getElementById(`edit-${studentId}`).value.trim();
+            if (newName === '') {
+                alert('Name darf nicht leer sein.');
+                return;
+            }
+            
+            const student = students.find(s => s.id === studentId);
+            
+            saveState();
+            student.name = newName;
+            cancelEdit();
+            updateClassListModal();
+            renderStudents();
+            updateInfoPanels();
+        }
+
+        function cancelEdit() {
+            if (editingStudent) {
+                document.getElementById(`display-${editingStudent}`).style.display = 'block';
+                document.getElementById(`edit-${editingStudent}`).style.display = 'none';
+                document.getElementById(`edit-mode-${editingStudent}`).style.display = 'block';
+                document.getElementById(`save-mode-${editingStudent}`).style.display = 'none';
+                editingStudent = null;
+            }
+        }
+
+        function showAddStudentModal() {
+            document.getElementById('addStudentModal').style.display = 'flex';
+            document.getElementById('newStudentName').focus();
+        }
+
+        function closeAddStudentModal() {
+            document.getElementById('addStudentModal').style.display = 'none';
+            document.getElementById('newStudentName').value = '';
+        }
+
+        function initializeStudents(count) {
+            students = [];
+            for (let i = 1; i <= count; i++) {
+                students.push({
+                    id: i,
+                    name: `Schüler ${i}`,
+                    zone: 'white',
+                    daysInZone: 0,
+                    needsDetention: false,
+                    needsReward: false
+                });
+            }
+            history = [];
+            historyIndex = -1;
+            saveState();
+            renderStudents();
+            updateInfoPanels();
+        }
+
+        function addStudent() {
+            const nameInput = document.getElementById('newStudentName');
+            const name = nameInput.value.trim();
+            
+            if (name === '') {
+                alert('Bitte geben Sie einen Namen ein.');
+                return;
+            }
+
+            saveState();
+            const newId = Math.max(...students.map(s => s.id), 0) + 1;
+            students.push({
+                id: newId,
+                name: name,
+                zone: 'white',
+                daysInZone: 0,
+                needsDetention: false,
+                needsReward: false
+            });
+
+            closeAddStudentModal();
+            renderStudents();
+            updateInfoPanels();
+            updateClassListModal();
+        }
+
+        function showDeleteConfirmation(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+            
+            studentToDelete = studentId;
+            document.getElementById('confirmMessage').textContent = 
+                `Möchten Sie "${student.name}" wirklich aus der Klasse entfernen?`;
+            document.getElementById('confirmModal').style.display = 'flex';
+        }
+
+        function confirmDelete(confirmed) {
+            document.getElementById('confirmModal').style.display = 'none';
+            
+            if (confirmed && studentToDelete) {
+                saveState();
+                students = students.filter(s => s.id !== studentToDelete);
+                renderStudents();
+                updateInfoPanels();
+                if (document.getElementById('classListModal').style.display === 'flex') {
+                    updateClassListModal();
+                }
+            }
+            
+            studentToDelete = null;
+        }
+
+        function renderStudents() {
+            const zones = ['red', 'orange', 'white', 'green'];
+            
+            zones.forEach(zone => {
+                const zoneElement = document.getElementById(zone + 'Zone');
+                zoneElement.innerHTML = '';
+                
+                students.filter(s => s.zone === zone).forEach(student => {
+                    const magnet = document.createElement('div');
+                    magnet.className = 'student-magnet';
+                    magnet.textContent = student.name;
+                    magnet.title = student.name;
+                    
+                    if (zone !== 'red' && zone !== 'green') {
+                        magnet.onclick = () => showControlPanel(student.id, magnet);
+                        magnet.style.cursor = 'pointer';
+                    } else {
+                        magnet.style.cursor = 'not-allowed';
+                        magnet.style.opacity = '0.7';
+                    }
+                    
+                    zoneElement.appendChild(magnet);
+                });
+            });
+        }
+
+        function showControlPanel(studentId, magnetElement) {
+            if (currentControlPanel) {
+                currentControlPanel.style.display = 'none';
+            }
+
+            const student = students.find(s => s.id === studentId);
+            const rect = magnetElement.getBoundingClientRect();
+            
+            let controlPanel = document.getElementById(`control-${studentId}`);
+            if (!controlPanel) {
+                controlPanel = document.createElement('div');
+                controlPanel.className = 'control-panel';
+                controlPanel.id = `control-${studentId}`;
+                
+                let upArrowClass = 'arrow-up';
+                let downArrowClass = 'arrow-down';
+                
+                if (student.zone === 'orange') {
+                    upArrowClass = 'arrow-red';
+                    downArrowClass = 'arrow-white';
+                }
+                
+                controlPanel.innerHTML = `
+                    <span>${student.name}</span>
+                    <button class="arrow-btn ${upArrowClass}" onclick="moveStudent(${studentId}, 'up')">↑</button>
+                    <button class="arrow-btn ${downArrowClass}" onclick="moveStudent(${studentId}, 'down')">↓</button>
+                `;
+                document.body.appendChild(controlPanel);
+            }
+
+            controlPanel.style.display = 'block';
+            controlPanel.style.left = (rect.right + 5) + 'px';
+            controlPanel.style.top = rect.top + 'px';
+            currentControlPanel = controlPanel;
+
+            setTimeout(() => {
+                if (currentControlPanel === controlPanel) {
+                    controlPanel.style.display = 'none';
+                    currentControlPanel = null;
+                }
+            }, 5000);
+        }
+
+        function moveStudent(studentId, direction) {
+            saveState();
+            const student = students.find(s => s.id === studentId);
+            const zoneOrder = ['green', 'white', 'orange', 'red'];
+            const currentIndex = zoneOrder.indexOf(student.zone);
+            const oldZone = student.zone;
+            
+            let newIndex;
+            if (direction === 'up' && currentIndex < zoneOrder.length - 1) {
+                newIndex = currentIndex + 1;
+            } else if (direction === 'down' && currentIndex > 0) {
+                newIndex = currentIndex - 1;
+            } else {
+                return;
+            }
+
+            const newZone = zoneOrder[newIndex];
+            student.zone = newZone;
+            student.daysInZone = 0;
+
+            const zoneNames = {
+                'red': 'Rot',
+                'orange': 'Orange', 
+                'white': 'Weiss',
+                'green': 'Grün'
+            };
+            addLogEntry(`${student.name} von ${zoneNames[oldZone]} zu ${zoneNames[newZone]} bewegt`);
+
+            if (newZone === 'red') {
+                student.needsDetention = true;
+                showNotification('red', `${student.name} muss nachsitzen!`, 'Bitte in der Nachsitzen-Liste vermerken.');
+            } else if (newZone === 'green') {
+                student.needsReward = true;
+                showNotification('green', `${student.name} erhält eine Belohnung!`, 'Gutes Verhalten wird belohnt.');
+            } else if (newZone === 'orange') {
+                student.orangeDaysLeft = 7;
+            }
+
+            if (currentControlPanel) {
+                currentControlPanel.style.display = 'none';
+                currentControlPanel = null;
+            }
+
+            renderStudents();
+            updateInfoPanels();
+        }
+
+        function showNotification(type, title, message) {
+            const modal = document.getElementById('notificationModal');
+            const box = document.getElementById('notificationBox');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            
+            box.className = 'notification-box ' + (type === 'red' ? 'red-notification' : 'green-notification');
+            modal.style.display = 'flex';
+        }
+
+        function closeNotification() {
+            document.getElementById('notificationModal').style.display = 'none';
+        }
+
+        function completeDetention(studentId) {
+            saveState();
+            const student = students.find(s => s.id === studentId);
+            student.needsDetention = false;
+            student.zone = 'white';
+            student.daysInZone = 0;
+            renderStudents();
+            updateInfoPanels();
+        }
+
+        function completeReward(studentId) {
+            saveState();
+            const student = students.find(s => s.id === studentId);
+            student.needsReward = false;
+            student.zone = 'white';
+            student.daysInZone = 0;
+            renderStudents();
+            updateInfoPanels();
+        }
+
+        function updateInfoPanels() {
+            const orangeStudents = students.filter(s => s.zone === 'orange');
+            const orangeList = document.getElementById('orangeList');
+            orangeList.innerHTML = orangeStudents.map(s => {
+                const daysRemaining = s.orangeDaysLeft || 1;
+                return `<li>${s.name} <span>${daysRemaining} Tage verbleibend</span></li>`;
+            }).join('');
+
+            const whiteStudents = students.filter(s => s.zone === 'white')
+                .sort((a, b) => b.daysInZone - a.daysInZone);
+            const whiteList = document.getElementById('whiteList');
+            whiteList.innerHTML = whiteStudents.map(s => 
+                `<li>${s.name} <span>${s.daysInZone} Tage ohne Auffälligkeiten</span></li>`
+            ).join('');
+
+            const greenStudents = students.filter(s => s.needsReward);
+            const greenList = document.getElementById('greenList');
+            greenList.innerHTML = greenStudents.map(s => 
+                `<div class="green-item">
+                    ${s.name}
+                    <input type="checkbox" class="green-checkbox" onchange="completeReward(${s.id})">
+                </div>`
+            ).join('');
+
+            const detentionStudents = students.filter(s => s.needsDetention);
+            const detentionList = document.getElementById('detentionList');
+            detentionList.innerHTML = detentionStudents.map(s => 
+                `<div class="detention-item">
+                    ${s.name}
+                    <input type="checkbox" class="detention-checkbox" onchange="completeDetention(${s.id})">
+                </div>`
+            ).join('');
+
+            updateChangeLog();
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.student-magnet') && !e.target.closest('.control-panel')) {
+                if (currentControlPanel) {
+                    currentControlPanel.style.display = 'none';
+                    currentControlPanel = null;
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('username').focus();
+            
+            document.getElementById('username').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+            
+            document.getElementById('password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+            
+            document.getElementById('newStudentName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addStudent();
+                }
+            });
+
+            document.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && editingStudent) {
+                    saveEdit(editingStudent);
+                }
+                if (e.key === 'Escape' && editingStudent) {
+                    cancelEdit();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
